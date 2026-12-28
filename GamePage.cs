@@ -11,7 +11,7 @@ namespace LotteryDesktop;
 
 internal sealed class GamePage : Grid, IDisposable
 {
-    const string GameHost = "hd.36683.com";
+    readonly string gameKey;
     readonly WebView2 browser = new();
     readonly TextBlock status = new() { Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center };
     readonly Button retry = MakeButton("重新加载");
@@ -19,19 +19,10 @@ internal sealed class GamePage : Grid, IDisposable
     readonly Action<string, string> log;
     bool disposed;
 
-    internal static string? NameFor(string? id) => id switch
+    internal GamePage(string gameId, string name, Uri gameAddress, Action returnToPpt, Func<string?> nextSlide, Action<string, string> log, bool preview)
     {
-        "mls" => "羊羊得亿",
-        "shuqian" => "疯狂数钱",
-        "mouse" => "打地鼠",
-        "cutfruit" => "切水果大赛",
-        _ => null
-    };
-
-    internal GamePage(string gameId, string activityId, Action returnToPpt, Func<string?> nextSlide, Action<string, string> log)
-    {
-        string name = NameFor(gameId) ?? throw new ArgumentOutOfRangeException(nameof(gameId));
-        address = new Uri($"https://{GameHost}/screen/{gameId}/index?hdid={Uri.EscapeDataString(activityId)}");
+        address = gameAddress;
+        gameKey = gameId;
         this.log = log;
         Background = new SolidColorBrush(Color.FromRgb(22, 12, 15));
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -39,7 +30,7 @@ internal sealed class GamePage : Grid, IDisposable
 
         var toolbar = new DockPanel { Background = new SolidColorBrush(Color.FromRgb(79, 15, 21)), Margin = new Thickness(0) };
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 6, 12, 6) };
-        var back = MakeButton("返回 PPT");
+        var back = MakeButton(preview ? "返回设置" : "返回 PPT");
         var next = MakeButton("下一页 PPT");
         next.Background = new SolidColorBrush(Color.FromRgb(245, 208, 141));
         next.Foreground = new SolidColorBrush(Color.FromRgb(79, 15, 21));
@@ -57,7 +48,7 @@ internal sealed class GamePage : Grid, IDisposable
         retry.Click += async (_, _) => await OpenAsync();
         actions.Children.Add(retry);
         actions.Children.Add(back);
-        actions.Children.Add(next);
+        if (!preview) actions.Children.Add(next);
         DockPanel.SetDock(actions, Dock.Right);
         toolbar.Children.Add(actions);
         var title = new TextBlock { Text = name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Brushes.Wheat,
@@ -92,9 +83,9 @@ internal sealed class GamePage : Grid, IDisposable
                 core.Settings.AreDefaultContextMenusEnabled = false;
                 core.Settings.IsStatusBarEnabled = false;
                 core.IsDocumentPlayingAudioChanged += (_, _) =>
-                    log("game-audio", address.AbsolutePath + (core.IsDocumentPlayingAudio ? " playing" : " stopped"));
+                    log("game-audio", gameKey + (core.IsDocumentPlayingAudio ? " playing" : " stopped"));
                 core.NavigationStarting += (_, e) => {
-                    if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) && uri.Scheme == "https" && uri.IsDefaultPort && uri.IdnHost == GameHost) return;
+                    if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) && uri.Scheme == "https" && uri.IsDefaultPort && uri.IdnHost == address.IdnHost) return;
                     e.Cancel = true;
                     ShowError("游戏跳转到其他站点，请重新加载。", "Unexpected game origin");
                 };
@@ -105,7 +96,7 @@ internal sealed class GamePage : Grid, IDisposable
                     if (e.IsSuccess && e.HttpStatusCode < 400)
                     {
                         status.Text = "";
-                        log("game-loaded", address.AbsolutePath + " " + core.DocumentTitle);
+                        log("game-loaded", gameKey);
                         browser.Focus();
                     }
                     else if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
@@ -116,7 +107,7 @@ internal sealed class GamePage : Grid, IDisposable
         }
         catch (Exception e)
         {
-            if (!disposed) ShowError("无法打开游戏，请重试。", e.Message);
+            if (!disposed) ShowError("无法打开游戏，请重试。", e.GetType().Name);
         }
     }
 
@@ -124,7 +115,7 @@ internal sealed class GamePage : Grid, IDisposable
     {
         status.Text = message;
         retry.Visibility = Visibility.Visible;
-        log("game-error", address.AbsolutePath + " " + detail);
+        log("game-error", gameKey + " " + detail);
     }
 
     static Button MakeButton(string text) => new() {

@@ -34,7 +34,7 @@
 
   <dialog id="manager" class="manager">
     <div class="modal-top"><div><small>EVENT CONSOLE</small><h2>活动管理</h2></div><button id="closeManager" class="icon-button" aria-label="关闭活动管理">×</button></div>
-    <div class="tabs" role="tablist"><button data-tab="people" class="active" role="tab">参与名单</button><button data-tab="awards" role="tab">奖项设置</button><button data-tab="display" role="tab">展示管理</button><button data-tab="history" role="tab">中奖记录</button><button data-tab="shortcuts" role="tab">快捷键管理</button><button data-tab="settings" role="tab">活动设置</button><button data-tab="backup" role="tab">备份与恢复</button></div>
+    <div class="tabs" role="tablist"><button data-tab="people" class="active" role="tab">参与名单</button><button data-tab="awards" role="tab">奖项设置</button><button data-tab="display" role="tab">展示管理</button><button data-tab="history" role="tab">中奖记录</button><button data-tab="shortcuts" role="tab">快捷键管理</button><button data-tab="settings" role="tab">活动设置</button><button id="gameTab" data-tab="games" role="tab" hidden>游戏设置</button><button data-tab="backup" role="tab">备份与恢复</button></div>
     <div class="modal-body">
       <section data-panel="people">
         <div class="section-intro"><h3>让每位伙伴，都有机会</h3><p>直接选择群成员 .xlsx 可导入真实姓名、内嵌头像、部门和工号，无需另选头像文件夹。CSV 和复制粘贴仅导入文字资料。以工号去重；未填工号时，以姓名＋部门去重。</p></div>
@@ -122,6 +122,29 @@
         </div>
         <button id="saveConfetti" class="dark-button">保存礼花设置</button>
         <hr><h3>抽奖音乐</h3><p class="muted">配置本机音乐后，从 PPT 进入时自动循环播放，点击“返回 PPT”时停止。普通启动默认关闭音效，开启后可使用内置提示音，也可选择本地音乐在抽奖滚动时循环播放。所选音乐仅本次打开有效。</p><div class="import-toolbar"><label class="file-button subdued">选择本地音乐<input id="musicFile" type="file" accept="audio/*" hidden></label><span id="musicName" class="muted">未选择 · 使用内置音效</span><button id="clearMusic" class="light-button">移除音乐</button></div><label class="volume-label">音量<input id="volume" type="range" min="0" max="100" value="35"></label>
+      </section>
+      <section data-panel="games" hidden>
+          <h3>游戏设置</h3>
+          <p class="muted">列表中的游戏共用域名和活动 ID。测试会将活动 ID 发送到填写的域名，请仅使用可信站点。测试不会保存修改。</p>
+          <div class="settings-grid">
+            <label>游戏域名<input id="gameHost" maxlength="253" autocomplete="off"></label>
+            <div class="game-id-field"><label for="gameActivity">活动 ID（hdid）</label>
+              <div class="game-id-box"><input id="gameActivity" type="password" autocomplete="off" maxlength="512">
+                <button id="toggleGameId" type="button" aria-controls="gameActivity" aria-label="显示活动 ID" title="显示活动 ID" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3L21 21"/></svg>
+                </button>
+              </div>
+            </div>
+            <label style="grid-column:1/-1">游戏地址模板<input id="gameTemplate" maxlength="2048" spellcheck="false"><span class="timing-hint">保留 {host}、{gameId} 和 {activityId}，活动 ID 会自动编码。</span></label>
+          </div>
+          <div class="import-toolbar">
+            <button id="saveGame" class="dark-button">保存游戏配置</button>
+            <button id="addGame" class="light-button">＋ 新增游戏</button>
+
+            <button id="resetGameUrl" class="light-button">恢复默认地址</button>
+          </div>
+          <p class="muted">入口 ID 是网址 /screen/ 和 /index 之间的部分。修改或删除后请同步调整对应的 PPT 按钮。</p>
+          <div id="gameRows"></div>
       </section>
       <section data-panel="backup" hidden>
         <h3>数据备份</h3><p class="muted">换电脑或清理浏览器前，请先下载完整备份。备份包含活动信息、名单、奖项、展示设置、开奖节奏、礼花设置、快捷键和中奖记录；恢复备份会替换本机当前活动。</p><div class="import-toolbar"><button id="exportBackup" class="light-button">下载完整备份 JSON</button><label class="file-button subdued">恢复备份<input id="backupFile" type="file" accept=".json" hidden></label></div>
