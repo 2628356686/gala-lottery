@@ -56,7 +56,16 @@ dotnet publish -c Release -r win-x64 --self-contained true -o publish
    HKEY_CURRENT_USER\Software\Microsoft\Office\16.0\PowerPoint\Security
    ```
 3. 在右侧找到 `RunPrograms`。如不存在，右键空白处新建 **DWORD（32 位）值**，命名为 `RunPrograms`。
-4. 双击该值，填写 **1**，确定后重新打开 PowerPoint 放映测试。此设置允许启动前显示安全确认，影响当前用户打开的其他演示文稿。请保留确认提示。
+4. 双击 `RunPrograms`，在“数值数据”中填写下表中的一个数字，点击“确定”。需要从 PPT 启动抽奖程序时，建议填写 **`1`**。重新打开 PowerPoint，放映并单击按钮测试。
+
+   | 数值数据 | “运行程序”动作 | 单击按钮时的表现 |
+   | --- | --- | --- |
+   | `0` | 禁用 | 不启动外部程序，单击可能没有反应。 |
+   | **`1`（推荐）** | 允许，保留安全确认 | PowerPoint 先显示安全警告。核对程序路径和参数并确认后，才会启动程序。 |
+   | `2`（不推荐） | 允许，跳过安全确认 | PowerPoint 不显示该安全警告，直接尝试启动程序。 |
+
+   **注意**　这项设置影响当前 Windows 用户打开的所有 PowerPoint 演示文稿。选择 `2` 也会跳过其他演示文稿中这类动作的确认提示。
+
 5. 需要撤销时恢复原值。若本次新建了该值，只删除本次新增的 `RunPrograms` 值即可。
 
 参考 [Microsoft 关于 PowerPoint 2016 禁用运行程序的说明](https://support.microsoft.com/en-us/support/known-issues/run-programs-custom-action-is-disabled-in-powerpoint-2016)。无法更改策略时，可提前启动抽奖程序，用 **Alt + Tab** 切换窗口并手动选轮。
