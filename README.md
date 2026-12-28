@@ -13,6 +13,55 @@ dotnet publish -c Release -r win-x64 --self-contained true -o publish
 
 首次启动使用演示名单。正式抽奖前请导入自己的名单。公开源码不含活动数据、游戏活动 ID 或背景音乐。若需要 PPT 音乐，可自行将有权使用的音频放到程序目录的 Web/audio/horizon.mp3。
 
+## 在 PowerPoint 中启动抽奖和游戏
+
+以下步骤适用于 Windows 桌面版 PowerPoint。建议先在放映电脑上解压完整程序，确认双击 `LotteryTest.exe` 可以启动，再给幻灯片按钮设置动作。
+
+### 1. 复制启动命令
+
+退出抽奖大屏，进入 **活动管理 → 奖项设置**，先保存轮次，再点击目标轮次旁的 **复制 PPT 参数**。游戏入口在 **活动管理 → 游戏设置**，填写并保存活动 ID 后，点击对应游戏的复制按钮。
+
+![奖项设置中，第 1 轮右侧有复制 PPT 参数按钮](docs/ppt-copy.png)
+
+**版本提示**　v1.0.0 没有复制按钮和独立游戏设置。使用该版本时请手动填写命令，并在本机 Data/site.json 设置游戏 activityId。上图来自新版源码构建的桌面程序。
+
+假设程序位于 `D:/G/`，下方三行依次打开第 1 轮、第 3 轮和切水果游戏。每个按钮只粘贴一行。请替换为放映电脑上的实际路径，保留英文双引号，参数写在引号外。
+
+```text
+"D:/G/LotteryTest.exe" --round round-1
+"D:/G/LotteryTest.exe" --round round-3
+"D:/G/LotteryTest.exe" --game cutfruit
+```
+
+### 2. 在幻灯片上设置可点击的按钮
+
+1. 在 PowerPoint 中插入形状或图片，单击它的边框选中整个对象。
+2. 选择 **插入 → 链接 → 动作**（“链接”为功能区分组）。在“操作设置”中打开 **单击鼠标**。
+3. 选择 **运行程序**，将完整命令粘贴到下方文本框。图中上方的“超链接到”用于普通链接，带轮次或游戏参数时请选图中的蓝色单选项。
+4. 点击 **确定** 并保存演示文稿。按 **Shift + F5** 从当前页放映，单击按钮，确认打开正确的奖项或游戏。点击程序内的 **返回 PPT** 回到放映。
+
+![PowerPoint 操作设置窗口，单击鼠标时运行程序，文本框内为第 1 轮启动命令](docs/ppt-action.png)
+
+移动程序、换电脑或调整轮次后，请重新核对各按钮。彩排时用演示名单，不要在正式存档中试抽。详见 [Microsoft 操作按钮说明](https://support.microsoft.com/zh-cn/powerpoint/add-commands-to-your-presentation-with-action-buttons)。
+
+### 3. 放映时允许 PowerPoint 运行外部程序
+
+若已能启动，请跳过本节。出现安全确认时，先核对演示文稿来源、程序路径和参数，只允许已核实的程序。该方式无需启用宏。
+
+如果放映时单击没有反应，先检查文件路径和“运行程序”选项。微软针对 **PowerPoint 2016** 说明，部分版本默认禁用运行动作。仅在确认适用且有权更改本机设置时按以下步骤操作。受单位策略管理的电脑请联系管理员，其他版本请先确认适用策略。
+
+1. 退出所有 Office 应用。按 **Win + R**，输入 `regedit` 并回车。
+2. 定位到下方路径，先导出该项备份并记下原值。若路径不存在，请先确认 Office 版本。
+   ```text
+   HKEY_CURRENT_USER\Software\Microsoft\Office\16.0\PowerPoint\Security
+   ```
+3. 在右侧找到 `RunPrograms`。如不存在，右键空白处新建 **DWORD（32 位）值**，命名为 `RunPrograms`。
+4. 双击该值，填写 **1**，确定后重新打开 PowerPoint 放映测试。此设置允许启动前显示安全确认，影响当前用户打开的其他演示文稿。请保留确认提示。
+5. 需要撤销时恢复原值。若本次新建了该值，只删除本次新增的 `RunPrograms` 值即可。
+
+参考 [Microsoft 关于 PowerPoint 2016 禁用运行程序的说明](https://support.microsoft.com/en-us/support/known-issues/run-programs-custom-action-is-disabled-in-powerpoint-2016)。无法更改策略时，可提前启动抽奖程序，用 **Alt + Tab** 切换窗口并手动选轮。
+
+
 ## 导入群成员表
 
 退出大屏后打开“活动管理”，选择最新的 `群成员.xlsx`。程序会定位表头，优先将“真实姓名”作为姓名，并读取同行的内嵌头像、部门、工号和特殊情况。核对预览后点击“确认替换参与名单”。不需要同时选择头像文件夹。
