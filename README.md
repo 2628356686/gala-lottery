@@ -103,3 +103,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -o publish
 在「活动管理 → 奖项设置」添加或删除轮次，拖动轮次编号或点击上下箭头排序，再点击「保存奖项设置」。支持 1–20 轮，每轮 1–30 人。已经抽出过人员的轮次可以移动，不能删除或编辑，中奖记录始终跟随原奖项。
 
 PPT 启动参数按保存后的列表位置解析。例如 LotteryTest.exe --round round-3 打开第 3 轮。删除或调序后请核对幻灯片上的按钮和奖项名称。
+
+## 开源许可
+
+本项目采用 [MIT 许可证](LICENSE)。第三方依赖沿用各自的许可证，详见 [SheetJS 许可声明](Web/vendor/LICENSE.txt)。
