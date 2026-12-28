@@ -551,7 +551,16 @@
     if (next) { clearConfetti(); selected = next.id; render(); }
   }
   function openManager(tab = 'people') { if (busy()) return; renderManager(); switchTab(tab); $('manager').showModal();raiseToast(); }
+  function showActivityId(visible){
+    const button=$('toggleGameId');
+    $('gameActivity').type=visible?'text':'password';
+    button.title=visible?'隐藏活动 ID':'显示活动 ID';
+    button.setAttribute('aria-label',button.title);
+    button.setAttribute('aria-pressed',String(visible));
+  }
+  $('toggleGameId').onclick=()=>showActivityId($('gameActivity').type==='password');
   function switchTab(tab) {
+    showActivityId(false);
     document.querySelectorAll('[data-tab]').forEach(b => { b.classList.toggle('active', b.dataset.tab === tab); b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== tab);
     if(tab==='display')displayEditor.open();
@@ -730,6 +739,7 @@
   $('manageButton').addEventListener('click',() => openManager());
   $('closeManager').addEventListener('click',() => $('manager').close());
   $('manager').addEventListener('close', () => {
+    showActivityId(false);
     shortcutDraft = null; recordingShortcut = ''; $('shortcutFeedback').textContent = '';
   });
   ['manager','confirmDialog'].forEach(id=>$(id).addEventListener('close',raiseToast));
@@ -784,6 +794,7 @@
       return '<div class="award-row" data-award="' + escape(r.id) + '">' +
         '<div class="award-tools"><span class="award-handle" draggable="true" title="拖动排序">⠿ <b></b></span>'+
         '<button data-move="-1" aria-label="上移">↑</button><button data-move="1" aria-label="下移">↓</button>'+
+        (window.__LOTTERY_DESKTOP__?'<button data-copy-round>复制 PPT 参数</button>':'')+
         (roundLocked?'<span>已开始 · 已锁定</span>':'<button data-remove>删除</button>')+'</div>'+
         [['name','奖项名称','text',r.name],['count','人数','number',r.count],['guest','抽奖嘉宾','text',r.guest],['prize','奖品（待定可空）','text',r.prize]].map(([key,label,type,value]) =>
           '<label>' + label + '<input data-key="' + key + '" type="' + type + '" value="' + escape(value) + '"' + (key === 'count' ? ' min="1" max="30" step="1"' : ' maxlength="80"') + (roundLocked ? ' disabled' : '') + '></label>').join('') +
@@ -821,6 +832,14 @@
   editor.onclick=async e=>{
     const row=e.target.closest('[data-award]');
     if(!row)return;
+    if(e.target.hasAttribute('data-copy-round')){
+      const rows=Array.from(editor.children);
+      if(rows.length!==state.rounds.length||rows.some((item,i)=>item.dataset.award!==state.rounds[i].id)){
+        notify('轮次有变动，请先保存奖项设置，再复制 PPT 参数。');return;
+      }
+      window.chrome.webview.postMessage({type:'copy-ppt',option:'--round',value:'round-'+(rows.indexOf(row)+1)});
+      return;
+    }
     if(e.target.dataset.move)moveAward(row,e.target.dataset.move==='1'?row.nextElementSibling:row.previousElementSibling);
     if(e.target.hasAttribute('data-remove')&&editor.children.length>1&&await ask({
       title:'删除这轮奖项？',message:'将移除“'+row.querySelector('input').value+'”，保存奖项设置后生效。',confirmText:'删除',danger:true
@@ -998,6 +1017,48 @@
 
   if(window.__LOTTERY_DESKTOP__ && window.chrome?.webview){
     const host=window.chrome.webview;
+    const gameRows=$('gameRows');
+    function addGame({name='',id=''}={}){
+      if(gameRows.children.length>=60){notify('最多添加 60 款游戏。');return;}
+      const row=document.createElement('div');
+      row.className='game-row';
+      row.innerHTML='<label>游戏名称<input maxlength="40" placeholder="游戏名称"></label>'+
+        '<label>入口 ID<input maxlength="64" placeholder="例如 mls" spellcheck="false"></label>'+
+        '<button class="light-button" data-test>测试连接</button><button class="light-button" data-copy>复制 PPT 参数</button>'+
+        '<button class="danger-button" data-delete>删除</button>';
+      const [title,key]=row.querySelectorAll('input');
+      title.value=name;key.value=id;
+      row.querySelector('[data-test]').onclick=()=>gameAction('game-test',key.value.trim());
+      row.querySelector('[data-copy]').onclick=()=>{
+        const id=key.value.trim();
+        if(!/^[a-zA-Z0-9_-]{1,64}$/.test(id)){notify('请先填写有效的入口 ID。');return;}
+        host.postMessage({type:'copy-ppt',option:'--game',value:id});
+      };
+      row.querySelector('[data-delete]').onclick=()=>{
+        if(gameRows.children.length===1){notify('请至少保留一款游戏。');return;}
+        row.remove();notify('已移除，保存游戏配置后生效。');
+      };
+      gameRows.appendChild(row);
+      return title;
+    }
+    function gameAction(type,id){
+      showActivityId(false);
+      const gameHost=$('gameHost').value.trim(), activityId=$('gameActivity').value.trim();
+      const gameTemplate=$('gameTemplate').value.trim();
+      const games=Array.from(gameRows.children,row=>{
+        const [name,key]=row.querySelectorAll('input');
+        return {name:name.value.trim(),id:key.value.trim()};
+      });
+      if(games.some(g=>!g.name||!/^[a-zA-Z0-9_-]{1,64}$/.test(g.id)))return notify('请填写游戏名称和有效的入口 ID。');
+      if(new Set(games.map(g=>g.id.toLowerCase())).size!==games.length)return notify('游戏入口 ID 不能重复。');
+      host.postMessage({type,gameId:id??games[0].id,config:{gameHost,activityId,gameTemplate,games}});
+    }
+    $('saveGame').onclick=()=>gameAction('game-save');
+    $('addGame').onclick=()=>addGame()?.focus();
+    $('resetGameUrl').onclick=()=>{
+      $('gameHost').value='hd.36683.com';
+      $('gameTemplate').value='https://{host}/screen/{gameId}/index?hdid={activityId}';
+    };
     $('startupBar').hidden=true;
     const hostViewNetwork = $('hostViewNetwork'), hostViewToggle = $('hostViewToggle');
     $('hostViewPanel').hidden = false;
@@ -1059,6 +1120,15 @@
     };
     host.addEventListener('message',e=>{
       const m=e.data;
+      if(m.type==='game-config'){
+        $('gameTab').hidden=false;
+        gameRows.replaceChildren();
+        m.config.games.forEach(addGame);
+        $('gameHost').value=m.config.gameHost;
+        $('gameActivity').value=m.config.activityId;
+        $('gameTemplate').value=m.config.gameTemplate;
+      }
+      if(m.type==='game-result'||m.type==='ppt-copy-result')notify(m.message);
       if (m.type === 'next-ppt-slide-result') {
         nextSlide.disabled = false;
         back.disabled = false;

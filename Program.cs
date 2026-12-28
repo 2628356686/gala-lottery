@@ -30,7 +30,7 @@ public static class Program
         {
             if (args.Length != 2) return;
             if (args[0] == "--round" && IsRound(args[1])) route = args[1];
-            else if (args[0] == "--game" && GamePage.NameFor(args[1]) != null) route = "game:" + args[1];
+            else if (args[0] == "--game" && GameConfig.ValidId(args[1])) route = "game:" + args[1];
             else return;
         }
         using var mutex = new Mutex(false, "Local\\" + PipeName);
@@ -130,13 +130,16 @@ public class MainWindow : Window
     bool ready, full, pptMusicPlaying;
     Rect restoredBounds = new(80, 60, 1280, 800);
     IntPtr pptWindow;
-    sealed record Site(string host = "lottery.local", string activityId = "", JsonElement? web = null);
+    sealed record Site(string host = "lottery.local", JsonElement? web = null);
     readonly Site site;
+    GameConfig games;
+    static string SitePath => Path.Combine(Program.DataPath, "site.json");
     string Origin => "https://" + site.host;
     public MainWindow(string route)
     {
         pendingRound = Program.IsRound(route) ? route : null;
-        var path = Path.Combine(Program.DataPath, "site.json");
+        var path = SitePath;
+        games = GameConfig.Load(path);
         site = File.Exists(path) ? JsonSerializer.Deserialize<Site>(File.ReadAllText(path)) ?? new Site() : new Site();
         if (Uri.CheckHostName(site.host) != UriHostNameType.Dns || !site.host.EndsWith(".local", StringComparison.Ordinal))
             throw new InvalidDataException("本地域名必须以 .local 结尾。");
@@ -262,7 +265,7 @@ public class MainWindow : Window
                 using var writer = new StreamWriter(pipe, new UTF8Encoding(false), 1024, true) { AutoFlush = true };
                 await writer.WriteLineAsync(Environment.ProcessId.ToString());
                 string? route = await reader.ReadLineAsync(stop.Token);
-                if (route == "manual" || Program.IsRound(route) || GamePage.NameFor(Program.GameId(route)) != null)
+                if (route == "manual" || Program.IsRound(route) || GameConfig.ValidId(Program.GameId(route)))
                     await Dispatcher.InvokeAsync(() => OpenRoute(route!), System.Windows.Threading.DispatcherPriority.Normal, stop.Token);
                 await writer.WriteLineAsync("ok");
             }
@@ -293,20 +296,41 @@ public class MainWindow : Window
         }
     }
 
-    void OpenGame(string id)
+    void ConfigureGame(JsonElement message, bool preview)
     {
-        CloseGame();
-        SetFullscreen(true);
-        StopPptMusic();
-        if (string.IsNullOrWhiteSpace(site.activityId))
+        try
         {
-            System.Windows.MessageBox.Show("请先在 Data/site.json 中配置 activityId。", "游戏未配置");
+            var config = message.GetProperty("config").Deserialize<GameConfig>() ?? throw new JsonException();
+            var id = message.GetProperty("gameId").GetString();
+            if (!GameConfig.ValidId(id) || lotteryBusy || gamePage != null)
+                throw new ArgumentException("请在抽奖结束后选择有效的游戏。");
+            if (preview) OpenGame(id!, config);
+            else
+            {
+                config.Save(SitePath);
+                games = config;
+                Send(new { type = "game-result", message = "游戏配置已保存，下次打开游戏时生效。" });
+            }
+        }
+        catch (ArgumentException ex) { Send(new { type = "game-result", message = ex.Message }); }
+        catch (Exception) { Send(new { type = "game-result", message = "操作失败，请检查 Data/site.json 格式和目录写入权限。" }); }
+    }
+
+    void OpenGame(string id, GameConfig? test = null)
+    {
+        Uri address;
+        try { address = (test ?? games).Address(id); }
+        catch (ArgumentException ex) when (test == null)
+        {
+            System.Windows.MessageBox.Show(ex.Message + " 请在活动管理 → 游戏设置中修改。", "游戏配置");
             return;
         }
-        var page = new GamePage(id, site.activityId, ReturnToPpt, AdvancePowerPoint, Log);
+        CloseGame();
+        if (test == null) { SetFullscreen(true); StopPptMusic(); }
+        var page = new GamePage(id, (test ?? games).NameFor(id)!, address, test == null ? ReturnToPpt : CloseGame, AdvancePowerPoint, Log, test != null);
         gamePage = page;
         web.Visibility = Visibility.Collapsed;
-        SelectRound(null);
+        if (test == null) SelectRound(null);
         layout.Children.Add(page);
         _ = page.OpenAsync();
     }
@@ -327,6 +351,7 @@ public class MainWindow : Window
         Send(new { type = "launch", roundId = round });
         if (gamePage == null) { web.Focus(); Keyboard.Focus(web); }
     }
+    int copyRequest;
     async void ReceiveMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
         if (!e.Source.StartsWith(Origin + "/", StringComparison.OrdinalIgnoreCase)) return;
@@ -342,6 +367,7 @@ public class MainWindow : Window
             {
                 var firstReady = !ready;
                 ready = true;
+                Send(new { type = "game-config", config = games with { games = games.Entries } });
                 SelectRound(pendingRound);
                 Send(new { type = "fullscreen-state", value = full });
                 if (firstReady)
@@ -349,6 +375,31 @@ public class MainWindow : Window
                 else if (!hostViewChanging)
                     SendHostViewState();
             }
+            else if (type == "copy-ppt")
+            {
+                var option = doc.RootElement.GetProperty("option").GetString();
+                var value = doc.RootElement.GetProperty("value").GetString();
+                if (!(option == "--game" && GameConfig.ValidId(value) && games.NameFor(value!) != null ||
+                      option == "--round" && Program.IsRound(value)))
+                {
+                    Send(new { type = "ppt-copy-result", message = "请先保存设置，再复制 PPT 命令。" });
+                    return;
+                }
+                int request = ++copyRequest;
+                var exe = Environment.ProcessPath ?? throw new InvalidOperationException();
+                var command = $"\"{exe.Replace('\\', '/')}\" {option} {value}";
+                // Leave the WebView2 callback before entering clipboard OLE calls.
+                await System.Windows.Threading.Dispatcher.Yield();
+                if (await PptClipboard.CopyAsync(command,
+                    text => Forms.Clipboard.SetDataObject(text, true, 0, 0),
+                    () => Forms.Clipboard.GetText(),
+                    () => request == copyRequest && !stop.IsCancellationRequested,
+                    code => Log("clipboard-error", code)))
+                    Send(new { type = "ppt-copy-result", message = $"已复制程序路径和参数 {option} {value}" });
+                else if (request == copyRequest && !stop.IsCancellationRequested)
+                    Send(new { type = "ppt-copy-result", message = "未能确认复制，请关闭占用剪贴板的应用后重试。" });
+            }
+            else if (type is "game-save" or "game-test") ConfigureGame(doc.RootElement, type == "game-test");
             else if (type == "toggle-fullscreen") SetFullscreen(!full);
             else if (type == "shortcut-settings" && doc.RootElement.TryGetProperty("fullscreen", out var shortcuts) && shortcuts.ValueKind == JsonValueKind.Array)
                 gameFullscreenShortcuts = shortcuts.EnumerateArray().Where(key => key.ValueKind == JsonValueKind.String).Take(2)
