@@ -1,0 +1,67 @@
+# Local application state: roster, prizes, winners, WebView2 profile and logs
+/Data/
+
+# .NET build and publish output
+**/bin/
+**/obj/
+/publish/
+/artifacts/
+/TestResults/
+*.pdb
+
+# Local distribution output and dependency caches
+/dist/
+/packages/
+/node_modules/
+
+# Local imports, exports and backups
+/*.csv
+/*.tsv
+/*.xlsx
+/*.xls
+/*.backup.json
+/backups/
+
+# IDE settings, temporary files and local credentials
+/.vs/
+/.idea/
+*.user
+*.suo
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+Desktop.ini
+.env
+.env.*
+!.env.example
+
+# Private event data, credentials and local media
+**/Data/
+**/WebView2/
+**/GameWebView2/
+**/site.json
+**/host-view-token*
+**/status.json
+*.jsonl
+*.backup.json
+*.xls*
+*.csv
+*.tsv
+*.ppt*
+*.doc*
+*.zip
+*.7z
+*.rar
+*.db
+*.ldb
+*.pfx
+*.pem
+*.key
+*.mp3
+*.wav
+*.mp4
+/Web/audio/
+/.vscode/
+/.idea/

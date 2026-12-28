@@ -1,0 +1,26 @@
+:root{font:16px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#2d2524;background:#faf6ef}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+.wrap{max-width:640px;margin:auto;padding:0 20px}
+header{background:#741e29;color:#fff8ea;padding:22px 0 20px;border-bottom:4px solid #e1ba79}
+header p,h1,h2{margin:0}
+h1{font-size:32px;line-height:1.2}
+.event{font-size:14px;margin-bottom:5px;color:#ffe8bb}
+.connection{font-size:14px;margin-top:10px;color:#ffead0}
+main.wrap{padding-top:20px;padding-bottom:24px}
+label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+select{width:100%;min-height:48px;padding:8px 12px;border:1px solid #bcaaa0;border-radius:8px;background:#fff;color:inherit;font:inherit}
+select:focus-visible{outline:2px solid #741e29;outline-offset:2px}
+.batch-heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:20px}
+h2{font-size:22px;overflow-wrap:anywhere}
+#winnerCount{flex:none;font-size:14px;color:#741e29;font-weight:700}
+.prize{margin:4px 0 0;color:#6d5141;overflow-wrap:anywhere}
+.winners{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.winners li{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:11px 14px;background:white;border:1px solid #eadfd5;border-radius:8px}
+.order{font-size:14px;color:#741e29;font-variant-numeric:tabular-nums}
+.winners strong{display:block;font-size:23px;line-height:1.25;overflow-wrap:anywhere}
+.winners small{display:block;color:#6d5141;font-size:15px;margin-top:3px;overflow-wrap:anywhere}
+.empty{color:#6d5141;text-align:center;padding:20px 0}
+.winners li.has-special-situation{border:2px solid #eab308;padding:10px 13px}
+.winners small.winner-special-situation{color:#754c00;font-weight:700;margin-top:5px}

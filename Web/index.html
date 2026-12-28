@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>年会抽奖 · 幸运抽奖</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="presentation">
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" id="brandMark">奖</span><div><strong id="brandEnglish">LUCKY DRAW</strong><small id="brandCompany">年会抽奖</small></div></div>
+    <div class="top-actions"><span id="saveStatus" class="save-status">本机保存</span><button id="soundButton" class="quiet" aria-pressed="false">音效 · 关</button><button id="presentButton" class="quiet">退出大屏</button><button id="fullscreenButton" class="quiet">全屏 ↗</button><button id="manageButton" class="outline">活动管理</button></div>
+  </header>
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-heading"><span>抽奖流程</span><small>LUCKY MOMENT</small></div>
+      <nav id="roundList" aria-label="选择抽奖轮次"></nav>
+      <div class="pool-summary"><span>本场参与</span><strong id="totalCount">0<small> 人</small></strong><div><span>已中奖 <b id="wonCount">0</b></span><span>待抽取 <b id="eligibleCount">0</b></span></div></div>
+      <p class="sidebar-note">名单随机抽取 · 每人限中一次<br>开奖结果自动保存在本机</p>
+    </aside>
+    <section class="draw-room">
+      <div class="event-line"><span class="line"></span><span id="eventTitle">年会抽奖</span><span class="line"></span></div>
+      <p class="theme" id="theme">好运相伴</p>
+      <div id="demoBanner" class="demo-banner" hidden>演示模式 · 当前不是正式名单</div>
+      <div class="award-heading"><h1 id="roundTitle">第 1 轮</h1></div>
+      <div id="stage" class="stage" aria-label="抽奖展示区"></div>
+      <div class="control-area"><div id="cardDeckDock" class="card-deck-dock" aria-hidden="true" hidden></div><div class="control-content"><div id="stageStatus" class="stage-status" role="status" aria-live="polite">导入名单，让好运开场</div><div class="draw-actions"><button id="drawButton" class="primary">导入参与名单 <span>↗</span></button><span id="nextRoundHint" class="next-round-hint" hidden tabindex="0" aria-label="请返回 PPT，点击对应奖项进入下一轮"><button id="nextButton" class="secondary" hidden disabled aria-describedby="nextRoundTooltip">下一轮 →</button><span id="nextRoundTooltip" class="next-round-tooltip" role="tooltip">请返回 PPT，点击对应奖项进入下一轮</span></span></div></div></div>
+    </section>
+  </main>
+  <footer class="footer"><span><span id="brandYear">好运</span> · 共赴新程</span><span id="footerRule">一起见证好运</span><span id="clock"></span></footer>
+  <section id="startupBar" class="startup-bar" aria-label="全屏展示提示"><div><strong>已静音 · 大屏模式就绪</strong><small>点击进入全屏，准备现场展示</small></div><button id="startupFullscreenButton">进入全屏 ↗</button><button id="dismissStartup" aria-label="关闭全屏提示">×</button></section>
+  <div id="toast" class="toast" role="status" popover="manual" hidden></div>
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+
+  <dialog id="manager" class="manager">
+    <div class="modal-top"><div><small>EVENT CONSOLE</small><h2>活动管理</h2></div><button id="closeManager" class="icon-button" aria-label="关闭活动管理">×</button></div>
+    <div class="tabs" role="tablist"><button data-tab="people" class="active" role="tab">参与名单</button><button data-tab="awards" role="tab">奖项设置</button><button data-tab="display" role="tab">展示管理</button><button data-tab="history" role="tab">中奖记录</button><button data-tab="shortcuts" role="tab">快捷键管理</button><button data-tab="settings" role="tab">活动设置</button><button data-tab="backup" role="tab">备份与恢复</button></div>
+    <div class="modal-body">
+      <section data-panel="people">
+        <div class="section-intro"><h3>让每位伙伴，都有机会</h3><p>直接选择群成员 .xlsx 可导入真实姓名、内嵌头像、部门和工号，无需另选头像文件夹。CSV 和复制粘贴仅导入文字资料。以工号去重；未填工号时，以姓名＋部门去重。</p></div>
+        <div id="rosterLocked" class="notice" hidden>本场已开奖，仍可编辑特殊情况。如需更换参与人员，请先导出记录，再到“备份与设置”清空中奖记录。</div>
+        <div class="import-toolbar"><label class="file-button">选择名单文件<input id="rosterFile" type="file" accept=".xlsx,.xls,.csv,.tsv,.txt" hidden></label><button id="templateButton" class="light-button">下载名单模板</button><button id="demoButton" class="light-button">载入演示名单</button></div>
+        <textarea id="pasteInput" rows="3" placeholder="也可以在这里粘贴 Excel 内容，例如：&#10;姓名&#9;部门&#9;工号&#10;张三&#9;技术部&#9;HJ001" aria-label="粘贴参与名单"></textarea><button id="parsePaste" class="light-button">读取粘贴内容</button>
+        <div id="importPreview" class="import-preview" hidden><h4>确认导入列</h4><div class="mapping"><label>姓名（必选）<select id="mapName"></select></label><label>头像<select id="mapAvatar"></select></label><label>部门<select id="mapDepartment"></select></label><label>工号<select id="mapCode"></select></label><label>特殊情况<select id="mapSpecialSituation"></select></label><label class="checkbox"><input id="hasHeader" type="checkbox" checked> 第一行是表头</label></div><div id="previewTable" class="table-wrap"></div><p id="importSummary"></p><button id="applyImport" class="dark-button">确认替换参与名单</button></div>
+        <div class="list-heading"><h3 id="rosterHeading">当前名单 · 0 人</h3><input id="searchPeople" type="search" placeholder="查找姓名、部门、工号或特殊情况" aria-label="查找参与者"></div><div id="peopleTable" class="table-wrap roster-table"></div><datalist id="specialSituationOptions"><option id="tagOption" value="外派组"></option><option value="出差"></option><option value="请假"></option></datalist>
+      </section>
+      <section data-panel="awards" hidden><div class="section-intro"><h3>抽奖轮次</h3><p>每轮可选卡片或转盘模式，人数为1–30人。卡片一次抽满；转盘每次抽一人，需多次启动。奖品可留空，已开始的奖项设置锁定。</p></div><div class="award-actions"><span id="awardCount" aria-live="polite"></span><button id="addAward" class="light-button">＋ 新增轮次</button><button id="saveAwards" class="dark-button">保存奖项设置</button></div><div id="awardEditor"></div></section>
+      <section data-panel="display" hidden>
+        <div class="section-intro"><h3>安排每份幸运的亮相</h3><p>从左侧拖入元素，或点击添加；在画布中拖动位置，拖右下角调整大小。选中后可修改字号、颜色和对齐。布局自动适配实际展示尺寸，修改后请保存。</p></div>
+        <div class="display-toolbar"><span>卡片与转盘中奖放大展示共用此布局</span><label class="display-option"><input id="display-show-tag" type="checkbox"> <span id="tagLabel">外派组显示“部门-外派”</span></label><button id="displayReset" class="light-button">恢复默认布局</button></div>
+        <div class="display-editor-grid"><aside><h4>添加元素</h4><div id="displayPalette" class="display-palette"><button type="button" draggable="true" data-add="name">姓名</button><button type="button" draggable="true" data-add="avatar">头像</button><button type="button" draggable="true" data-add="department">部门</button><button type="button" draggable="true" data-add="code">工号</button><button type="button" draggable="true" data-add="symbol">✦ 简易符号</button></div><h4>元素图层</h4><div id="displayLayers" class="display-layers"></div></aside>
+        <div class="display-preview-wrap"><div class="display-preview-label">匿名预览 <span>选中元素后，方向键微调；Shift 加速</span></div><div id="displayCanvas" class="display-editor-canvas" tabindex="0" aria-label="可拖拽展示画布"></div></div>
+        <aside><h4 id="displaySelectedLabel">元素属性</h4><p id="displaySelectionEmpty">点击画布中的元素进行编辑</p><div id="displayProperties" class="display-properties" hidden>
+        <label><input id="display-visible" data-property="visible" type="checkbox"> 显示此元素</label>
+        <div class="display-number-grid"><label>横向位置<input id="display-x" data-property="x" type="number" min="0"></label><label>纵向位置<input id="display-y" data-property="y" type="number" min="0"></label><label>宽度<input id="display-w" data-property="w" type="number" min="12"></label><label>高度<input id="display-h" data-property="h" type="number" min="12"></label></div>
+        <label>字号<input id="display-font" data-property="font" type="number" min="8" max="100"></label><label>文字颜色<input id="display-color" data-property="color" type="color"></label>
+        <label>对齐<select id="display-align" data-property="align"><option value="left">左对齐</option><option value="center">居中</option><option value="right">右对齐</option></select></label><label><input id="display-bold" data-property="bold" type="checkbox"> 加粗</label>
+        <label id="displayRoundRow"><input id="display-round" data-property="round" type="checkbox"> 圆形头像</label><label id="displaySymbolRow">符号或简短文字<input id="display-symbol" data-property="symbol" maxlength="40" placeholder="✦ ★ ☆ ♥ ◆ ● —"></label>
+        <div class="display-layer-actions"><button id="displayForward" class="light-button">上移图层</button><button id="displayBackward" class="light-button">下移图层</button><button id="displayRemove" class="danger-button">移除元素</button></div></div></aside></div>
+        <div class="display-save-row"><button id="saveDisplay" class="dark-button">保存展示设置</button><span id="displaySaveStatus" role="status"></span></div>
+      </section>
+      <section data-panel="history" hidden><div class="section-intro"><h3>每份幸运，都有记录</h3><p>正式结果在点击“停止并揭晓”时生成并保存。滚动中的名字只是展示。</p></div><div class="import-toolbar"><button id="exportCSV" class="dark-button">导出中奖名单 CSV</button><button id="exportNonWinners" class="light-button" title="导出所有轮次中尚未中奖的人员，包含姓名、部门和工号">下载未中奖名单</button><button id="historyBackup" class="light-button">下载完整备份</button></div><div id="historyTable" class="table-wrap"></div>
+        <div id="hostViewPanel" class="host-view-panel" hidden>
+          <h3>主持人手机查阅</h3>
+          <p class="muted">主持人手机连接会场局域网后扫码，按批次查看已经揭晓的名单。</p>
+          <div class="host-view-controls">
+            <label>会场网络<select id="hostViewNetwork" disabled></select></label>
+            <button id="hostViewToggle" class="dark-button" disabled>开启手机查阅</button>
+          </div>
+          <p id="hostViewStatus" class="muted" role="status">正在查找局域网地址…</p>
+          <div id="hostViewLink" class="host-view-link" hidden>
+            <img id="hostViewQr" alt="主持人手机查阅二维码" width="164" height="164">
+            <div><label>手机查阅链接<input id="hostViewAddress" readonly></label><button id="hostViewCopy" class="light-button">复制链接</button><button id="hostViewRotate" class="light-button">更换链接</button></div>
+          </div>
+        </div>
+      </section>
+      <section data-panel="shortcuts" hidden>
+        <div class="section-intro"><h3>快捷键管理</h3><p>快捷键在抽奖窗口内生效。关闭后，仍可使用界面上的按钮。</p></div>
+        <label class="shortcut-switch"><input id="shortcutsEnabled" type="checkbox"> 启用快捷键</label>
+        <div class="table-wrap shortcut-table"><table><thead><tr><th scope="col">操作</th><th scope="col">快捷键</th><th scope="col">状态</th></tr></thead><tbody id="shortcutRows"></tbody></table></div>
+        <p id="shortcutFeedback" class="shortcut-feedback" role="status"></p>
+        <p class="muted">点击快捷键后按下新按键。可用字母、主键盘数字、空格、F2、F4、F8、F9、F11，也可搭配 Shift。按 Esc 取消录入。</p>
+        <div class="import-toolbar"><button id="saveShortcuts" type="button" class="dark-button">保存快捷键</button><button id="resetShortcuts" type="button" class="light-button">恢复默认</button></div>
+      </section>
+      <section data-panel="settings" hidden>
+        <div class="section-intro"><h3>活动信息</h3><p>设置大屏上的活动名称、主题和公司标识，以及桌面窗口标题。</p></div>
+        <div class="settings-grid"><label>活动名称<input id="titleInput" maxlength="60"></label><label>活动主题<input id="themeInput" maxlength="80"></label><label>公司中文名称<input id="companyInput" maxlength="60"></label><label>公司英文名称<input id="englishInput" maxlength="40"></label><label>Logo 文字<input id="markInput" maxlength="2"></label><label>卡片及页脚短标<input id="yearInput" maxlength="4"></label><label>窗口标题<input id="captionInput" maxlength="80"></label></div><button id="saveSettings" class="dark-button">保存活动信息</button>
+        <hr><h3>开奖节奏</h3><p class="muted">卡片间隔大于 0 时，开始后在底部按钮区左侧持续洗牌，停止后立即揭晓第一张，后续卡片按设置的间隔逐张揭晓；设为 0 时使用卡片滚动，停止后一次显示全部结果。两项时间均以毫秒填写，1000 毫秒等于 1 秒。</p>
+        <div class="settings-grid">
+          <label>卡片展示方式
+            <select id="cardStyle"><option value="deal">发牌</option><option value="roll">滚动</option></select>
+            <span class="timing-hint">选择后使用对应的间隔设置</span>
+          </label>
+          <label>转盘中奖弹窗停留（毫秒）
+            <input id="wheelSpotlightHold" type="number" min="0" max="10000" step="1" value="2400" required aria-describedby="wheelTimingHint">
+            <span id="wheelTimingHint" class="timing-hint">0–10000 毫秒，0 表示不额外等待</span>
+          </label>
+          <label>发牌间隔（毫秒）
+            <input id="cardRevealInterval" type="number" min="1" max="10000" step="1" value="1200" required aria-describedby="cardTimingHint">
+            <span id="cardTimingHint" class="timing-hint">1–10000 毫秒，停止后立即发出第一张</span>
+          </label>
+          <label>滚动停牌间隔（毫秒）
+            <input id="cardRollStopInterval" type="number" min="0" max="10000" step="1" value="0" required aria-describedby="cardRollTimingHint">
+            <span id="cardRollTimingHint" class="timing-hint">0–10000 毫秒，0 为全部同时停止，大于 0 时第一张立即停止，其余逐张停止</span>
+          </label>
+        </div>
+        <button id="saveTiming" class="dark-button">保存开奖节奏</button>
+        <hr><h3>中奖礼花</h3>
+        <div class="settings-grid">
+          <label>礼花持续时长（毫秒）
+            <input id="confettiDuration" type="number" min="0" max="10000" step="1" value="4500" required aria-describedby="confettiDurationHint">
+            <span id="confettiDurationHint" class="timing-hint">0–10000 毫秒，默认 4500 毫秒，0 关闭礼花</span>
+          </label>
+          <label>礼花密度（%）
+            <input id="confettiDensity" type="number" min="0" max="600" step="1" value="100" required aria-describedby="confettiDensityHint">
+            <span id="confettiDensityHint" class="timing-hint">0–600%，100% 为默认密度，600% 为六倍，0 关闭礼花</span>
+          </label>
+          <label>礼花覆盖范围（%）
+            <input id="confettiCoverage" type="number" min="20" max="100" step="1" value="100" required aria-describedby="confettiCoverageHint">
+            <span id="confettiCoverageHint" class="timing-hint">20–100%，以屏幕中央为基准，100% 覆盖全屏</span>
+          </label>
+        </div>
+        <button id="saveConfetti" class="dark-button">保存礼花设置</button>
+        <hr><h3>抽奖音乐</h3><p class="muted">配置本机音乐后，从 PPT 进入时自动循环播放，点击“返回 PPT”时停止。普通启动默认关闭音效，开启后可使用内置提示音，也可选择本地音乐在抽奖滚动时循环播放。所选音乐仅本次打开有效。</p><div class="import-toolbar"><label class="file-button subdued">选择本地音乐<input id="musicFile" type="file" accept="audio/*" hidden></label><span id="musicName" class="muted">未选择 · 使用内置音效</span><button id="clearMusic" class="light-button">移除音乐</button></div><label class="volume-label">音量<input id="volume" type="range" min="0" max="100" value="35"></label>
+      </section>
+      <section data-panel="backup" hidden>
+        <h3>数据备份</h3><p class="muted">换电脑或清理浏览器前，请先下载完整备份。备份包含活动信息、名单、奖项、展示设置、开奖节奏、礼花设置、快捷键和中奖记录；恢复备份会替换本机当前活动。</p><div class="import-toolbar"><button id="exportBackup" class="light-button">下载完整备份 JSON</button><label class="file-button subdued">恢复备份<input id="backupFile" type="file" accept=".json" hidden></label></div>
+        <hr><h3>重新开始</h3><p class="muted">清空中奖记录会让所有人重新具备中奖资格，名单和奖项会保留。演示转正式时，清空后再导入正式名单。</p><button id="resetResults" class="danger-button">清空本场中奖记录</button>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+    <div class="confirm-symbol" id="confirmSymbol">!</div>
+    <h2 id="confirmTitle">确认操作</h2><p id="confirmMessage"></p>
+    <label id="confirmPhraseLabel" class="confirm-phrase" hidden><span id="confirmPhraseHint"></span><input id="confirmPhraseInput" autocomplete="off" spellcheck="false" aria-label="输入确认文字"></label>
+    <div class="confirm-actions"><button id="confirmCancel" class="light-button">取消</button><button id="confirmAccept" class="dark-button">确认继续</button></div>
+  </dialog>
+  <script src="vendor/xlsx.full.min.js"></script><script src="display-layout.js"></script><script src="shortcuts.js"></script><script src="core.js"></script><script src="roster-import.js"></script><script src="display-editor.js"></script><script src="app.js"></script>
+</body>
+</html>

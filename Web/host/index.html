@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>主持人查阅 · 中奖记录</title>
+  <link rel="stylesheet" href="/host.css">
+  <script src="/host.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p id="eventTitle" class="event"></p>
+      <h1>中奖记录</h1>
+      <p id="connection" class="connection" role="status">正在连接抽奖电脑…</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <label for="batch">抽奖批次</label>
+    <select id="batch" disabled><option value="">暂无已揭晓批次</option></select>
+    <section id="batchContent" hidden aria-labelledby="batchTitle">
+      <div class="batch-heading"><h2 id="batchTitle"></h2><span id="winnerCount"></span></div>
+      <p id="prize" class="prize" hidden></p>
+      <ol id="winners" class="winners"></ol>
+    </section>
+    <p id="empty" class="empty" hidden>名单揭晓后会自动显示在这里。</p>
+  </main>
+</body>
+</html>
