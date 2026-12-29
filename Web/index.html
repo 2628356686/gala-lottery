@@ -39,7 +39,7 @@
       <section data-panel="people">
         <div class="section-intro"><h3>让每位伙伴，都有机会</h3><p>直接选择群成员 .xlsx 可导入真实姓名、内嵌头像、部门和工号，无需另选头像文件夹。CSV 和复制粘贴仅导入文字资料。以工号去重；未填工号时，以姓名＋部门去重。</p></div>
         <div id="rosterLocked" class="notice" hidden>本场已开奖，仍可编辑特殊情况。如需更换参与人员，请先导出记录，再到“备份与设置”清空中奖记录。</div>
-        <div class="import-toolbar"><label class="file-button">选择名单文件<input id="rosterFile" type="file" accept=".xlsx,.xls,.csv,.tsv,.txt" hidden></label><button id="templateButton" class="light-button">下载名单模板</button><button id="demoButton" class="light-button">载入演示名单</button></div>
+        <div class="import-toolbar"><label class="file-button">选择名单文件<input id="rosterFile" type="file" accept=".xlsx,.xls,.csv,.tsv,.txt" hidden></label><button id="exportRoster" class="light-button" title="导出全部参与人员（含已中奖人员）及头像，不受搜索条件影响">导出参与名单</button><button id="templateButton" class="light-button">下载名单模板</button><button id="demoButton" class="light-button">载入演示名单</button></div>
         <textarea id="pasteInput" rows="3" placeholder="也可以在这里粘贴 Excel 内容，例如：&#10;姓名&#9;部门&#9;工号&#10;张三&#9;技术部&#9;HJ001" aria-label="粘贴参与名单"></textarea><button id="parsePaste" class="light-button">读取粘贴内容</button>
         <div id="importPreview" class="import-preview" hidden><h4>确认导入列</h4><div class="mapping"><label>姓名（必选）<select id="mapName"></select></label><label>头像<select id="mapAvatar"></select></label><label>部门<select id="mapDepartment"></select></label><label>工号<select id="mapCode"></select></label><label>特殊情况<select id="mapSpecialSituation"></select></label><label class="checkbox"><input id="hasHeader" type="checkbox" checked> 第一行是表头</label></div><div id="previewTable" class="table-wrap"></div><p id="importSummary"></p><button id="applyImport" class="dark-button">确认替换参与名单</button></div>
         <div class="list-heading"><h3 id="rosterHeading">当前名单 · 0 人</h3><input id="searchPeople" type="search" placeholder="查找姓名、部门、工号或特殊情况" aria-label="查找参与者"></div><div id="peopleTable" class="table-wrap roster-table"></div><datalist id="specialSituationOptions"><option id="tagOption" value="外派组"></option><option value="出差"></option><option value="请假"></option></datalist>
@@ -158,6 +158,6 @@
     <label id="confirmPhraseLabel" class="confirm-phrase" hidden><span id="confirmPhraseHint"></span><input id="confirmPhraseInput" autocomplete="off" spellcheck="false" aria-label="输入确认文字"></label>
     <div class="confirm-actions"><button id="confirmCancel" class="light-button">取消</button><button id="confirmAccept" class="dark-button">确认继续</button></div>
   </dialog>
-  <script src="vendor/xlsx.full.min.js"></script><script src="display-layout.js"></script><script src="shortcuts.js"></script><script src="core.js"></script><script src="roster-import.js"></script><script src="display-editor.js"></script><script src="app.js"></script>
+  <script src="vendor/xlsx.full.min.js"></script><script src="display-layout.js"></script><script src="shortcuts.js"></script><script src="core.js"></script><script src="roster-import.js"></script><script src="roster-export.js"></script><script src="display-editor.js"></script><script src="app.js"></script>
 </body>
 </html>

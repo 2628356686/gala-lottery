@@ -154,3 +154,26 @@ test('PPT follows saved positions while records follow stable round IDs',()=>{
  C.validate(s);
  s.rounds=[];assert.throws(()=>C.validate(s));
 });
+
+test('roster export preserves text and anchors images after missing avatars',async()=>{
+ const X=require('../Web/vendor/xlsx.full.min.js');
+ require('../Web/roster-export.js');
+ const exportBook=globalThis.RosterExport.workbook;
+ await assert.rejects(exportBook([],X),/尚未导入/);
+ const first={name:'样例甲',code:'001',specialSituation:'=1+1'};
+ for(const withImage of [false,true]){
+  const bytes=await exportBook([first,{name:'样例乙',department:'示例组',...(withImage?{avatar}:{})}],X);
+  const book=X.read(bytes,{type:'array',bookFiles:true});
+  const sheet=book.Sheets['成员名单'];
+  assert.equal(sheet.E2.v,'001');
+  assert.equal(sheet.F2.v,'=1+1');
+  assert.equal(sheet.F2.f,undefined);
+  assert.equal(sheet.D3.v,'示例组');
+  const drawing=book.files['xl/drawings/drawing1.xml'];
+  assert.equal(!!drawing,withImage);
+  if(withImage){
+   assert.match(new TextDecoder().decode(drawing.content),/<xdr:row>2<\/xdr:row>/);
+   assert.equal(Buffer.from(book.files['xl/media/avatar2.png'].content).toString('base64'),avatar.split(',')[1]);
+  }
+ }
+});
