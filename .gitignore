@@ -62,6 +62,7 @@ Desktop.ini
 *.mp3
 *.wav
 *.mp4
-/Web/audio/
+/Web/audio/*
+!/Web/audio/horizon.mp3
 /.vscode/
 /.idea/

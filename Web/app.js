@@ -285,6 +285,16 @@
   function avatarMarkup(p) {
     return '<span class="person-avatar"><img alt="" '+(C.validAvatar(p.avatar)?'src="'+p.avatar+'"':'hidden')+'><span '+(C.validAvatar(p.avatar)?'hidden':'')+'>'+escape(p.name?.slice(0,1)||'幸')+'</span></span>';
   }
+  const rosterCollator = new Intl.Collator('zh-CN-u-co-pinyin', { numeric:true, sensitivity:'base' });
+  let rosterSortKey = '', rosterDescending = false;
+  function rosterHeader(label, key) {
+    const active = key === rosterSortKey;
+    const direction = rosterDescending ? 'descending' : 'ascending';
+    const next = !active ? '升序排列' : rosterDescending ? '恢复原顺序' : '降序排列';
+    const icon = !active ? '↕' : rosterDescending ? '↓' : '↑';
+    return `<th scope="col"${active ? ' aria-sort="'+direction+'"' : ''}>
+      <button type="button" data-roster-sort="${key}" title="${next}" aria-label="${label}，点击${next}">${label}<span aria-hidden="true">${icon}</span></button></th>`;
+  }
   function peopleTable(people, editable = false) {
     const locked=state.records.length>0 || busy();
     const reason=state.records.length?'已有开奖结果，名单已锁定，不能删除成员。':'正在抽奖或揭晓结果，暂时不能删除成员。';
@@ -296,10 +306,12 @@
         data-special-situation="${escape(person.id)}" aria-label="${escape(person.name)}的特殊情况"
         value="${value}" placeholder="选择或输入"${busy() ? ' disabled' : ''}></td>`;
     };
-    const headers = ['姓名', '头像', '部门', '工号', '特殊情况', ...(editable ? ['操作'] : [])];
+    const headers = [['姓名','name'], ['头像'], ['部门','department'], ['工号','code'], ['特殊情况','specialSituation']];
+    if (editable) headers.push(['操作']);
+    const heading = headers.map(([label,key]) => editable && key ? rosterHeader(label,key) : `<th>${label}</th>`).join('');
     const rows = people.map(p => `<tr><td>${escape(p.name)}</td><td>${avatarMarkup(p)}</td>
       <td>${escape(p.department)}</td><td>${escape(p.code)}</td>${situation(p)}${action(p)}</tr>`);
-    return `<table><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+    return `<table><thead><tr>${heading}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
   }
   function renderWheel(rec) {
     const stage=$('stage'), round=currentRound();
@@ -576,6 +588,13 @@
   function renderPeople() {
     const query = $('searchPeople').value.trim().toLowerCase();
     const rows = state.roster.filter(p => [p.name, p.department, p.code, p.specialSituation].join(' ').toLowerCase().includes(query));
+    // Sort the filtered copy before applying the display limit. Keep empty fields last.
+    if (rosterSortKey) rows.sort((a,b) => {
+      const left = a[rosterSortKey] || '', right = b[rosterSortKey] || '';
+      if (!left || !right) return Number(!left) - Number(!right);
+      return rosterCollator.compare(left,right) * (rosterDescending ? -1 : 1);
+    });
+    $('exportRoster').disabled = !state.roster.length;
     $('rosterHeading').textContent = '当前名单 · ' + state.roster.length + ' 人' + (state.demo ? '（演示）' : '');
     $('peopleTable').innerHTML = peopleTable(rows.slice(0,300),true);
     if (rows.length > 300) $('peopleTable').insertAdjacentHTML('beforeend','<div class="table-empty">仅展示前300人，可通过搜索查找；全部人员均参与抽奖。</div>');
@@ -774,6 +793,17 @@
     e.target.blur();
   });
   $('peopleTable').addEventListener('click',async e => {
+    const sort = e.target.closest('[data-roster-sort]');
+    if (sort) {
+      const key = sort.dataset.rosterSort;
+      const same = key === rosterSortKey;
+      rosterSortKey = same && rosterDescending ? '' : key;
+      rosterDescending = same && !rosterDescending;
+      renderPeople();
+      $('peopleTable').scrollTop = 0;
+      $('peopleTable').querySelector(`[data-roster-sort="${key}"]`).focus({preventScroll:true});
+      return;
+    }
     const button=e.target.closest('[data-remove-person]');
     if (!button || button.disabled) return;
     if (busy() || state.records.length) { notify('抽奖已开始，名单已锁定，不能删除成员。'); return; }
@@ -787,6 +817,19 @@
       const next=C.removePerson(clone(state),id);
       if (commit(next)) notify('已删除“'+person.name+'”，当前名单共 '+state.roster.length+' 人。');
     } catch(error) { notify(error.message); }
+  });
+  $('exportRoster').addEventListener('click', async () => {
+    const button = $('exportRoster');
+    button.disabled = true;
+    const filename = (state.demo ? '演示_' : '') + '年会参与名单_' + timestamp() + '.xlsx';
+    try {
+      const data = await window.RosterExport.workbook(state.roster, window.XLSX);
+      download(data, filename, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    } catch (error) {
+      notify('导出参与名单失败：' + error.message);
+    } finally {
+      button.disabled = !state.roster.length;
+    }
   });
   $('templateButton').addEventListener('click',() => download('\uFEFF姓名,头像,部门,工号,特殊情况\r\n张三,,技术部,HJ001,出差\r\n李四,,销售部,HJ002,\r\n','名单模板_请替换示例人员.csv','text/csv;charset=utf-8'));
   function awardRow(r) {

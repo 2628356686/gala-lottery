@@ -104,3 +104,8 @@ body:not(.wheel-mode) .draw-room{padding-top:6px}body:not(.wheel-mode) .event-li
 #toggleGameId{position:absolute;right:3px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:36px;height:32px;background:transparent;color:#89563c;border:0;border-radius:6px;padding:0}
 #toggleGameId:hover{background:#f4e7d7}
 #toggleGameId[aria-pressed="false"] .eye-slash{display:none}
+
+.roster-table [data-roster-sort]{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;margin:-8px;padding:8px}
+.roster-table [data-roster-sort] span{font-size:14px;line-height:1}
+.roster-table th[aria-sort] button,.roster-table [data-roster-sort]:hover{color:#942b32;font-weight:600}
+.roster-table [data-roster-sort]:focus-visible{outline:2px solid #942b32;outline-offset:-2px}
