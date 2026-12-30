@@ -177,3 +177,12 @@ test('roster export preserves text and anchors images after missing avatars',asy
   }
  }
 });
+
+test('looksLikeSiteConfig distinguishes site/game configs from activity backups',()=>{
+ assert.equal(C.looksLikeSiteConfig(C.initial()),false);
+ assert.equal(C.looksLikeSiteConfig({host:'lottery.local',web:{key:'demo-v1'}}),true);
+ assert.equal(C.looksLikeSiteConfig({gameHost:'example.com',activityId:'',games:[{id:'g1',name:'测试'}]}),true);
+ assert.equal(C.looksLikeSiteConfig(null),false);
+ assert.equal(C.looksLikeSiteConfig([]),false);
+ assert.equal(C.looksLikeSiteConfig({unrelated:true}),false);
+});

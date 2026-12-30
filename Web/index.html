@@ -47,7 +47,7 @@
       <section data-panel="awards" hidden><div class="section-intro"><h3>抽奖轮次</h3><p>每轮可选卡片或转盘模式，人数为1–30人。卡片一次抽满；转盘每次抽一人，需多次启动。奖品可留空，已开始的奖项设置锁定。</p></div><div class="award-actions"><span id="awardCount" aria-live="polite"></span><button id="addAward" class="light-button">＋ 新增轮次</button><button id="saveAwards" class="dark-button">保存奖项设置</button></div><div id="awardEditor"></div></section>
       <section data-panel="display" hidden>
         <div class="section-intro"><h3>安排每份幸运的亮相</h3><p>从左侧拖入元素，或点击添加；在画布中拖动位置，拖右下角调整大小。选中后可修改字号、颜色和对齐。布局自动适配实际展示尺寸，修改后请保存。</p></div>
-        <div class="display-toolbar"><span>卡片与转盘中奖放大展示共用此布局</span><label class="display-option"><input id="display-show-tag" type="checkbox"> <span id="tagLabel">外派组显示“部门-外派”</span></label><button id="displayReset" class="light-button">恢复默认布局</button></div>
+        <div class="display-toolbar"><span>卡片与转盘中奖放大展示共用此布局</span><label class="display-option"><input id="display-show-tag" type="checkbox"> <span id="tagLabel">外派组、出差、请假显示“部门-外派/出差/请假”</span></label><button id="displayReset" class="light-button">恢复默认布局</button></div>
         <div class="display-editor-grid"><aside><h4>添加元素</h4><div id="displayPalette" class="display-palette"><button type="button" draggable="true" data-add="name">姓名</button><button type="button" draggable="true" data-add="avatar">头像</button><button type="button" draggable="true" data-add="department">部门</button><button type="button" draggable="true" data-add="code">工号</button><button type="button" draggable="true" data-add="symbol">✦ 简易符号</button></div><h4>元素图层</h4><div id="displayLayers" class="display-layers"></div></aside>
         <div class="display-preview-wrap"><div class="display-preview-label">匿名预览 <span>选中元素后，方向键微调；Shift 加速</span></div><div id="displayCanvas" class="display-editor-canvas" tabindex="0" aria-label="可拖拽展示画布"></div></div>
         <aside><h4 id="displaySelectedLabel">元素属性</h4><p id="displaySelectionEmpty">点击画布中的元素进行编辑</p><div id="displayProperties" class="display-properties" hidden>
@@ -59,7 +59,7 @@
         <div class="display-layer-actions"><button id="displayForward" class="light-button">上移图层</button><button id="displayBackward" class="light-button">下移图层</button><button id="displayRemove" class="danger-button">移除元素</button></div></div></aside></div>
         <div class="display-save-row"><button id="saveDisplay" class="dark-button">保存展示设置</button><span id="displaySaveStatus" role="status"></span></div>
       </section>
-      <section data-panel="history" hidden><div class="section-intro"><h3>每份幸运，都有记录</h3><p>正式结果在点击“停止并揭晓”时生成并保存。滚动中的名字只是展示。</p></div><div class="import-toolbar"><button id="exportCSV" class="dark-button">导出中奖名单 CSV</button><button id="exportNonWinners" class="light-button" title="导出所有轮次中尚未中奖的人员，包含姓名、部门和工号">下载未中奖名单</button><button id="historyBackup" class="light-button">下载完整备份</button></div><div id="historyTable" class="table-wrap"></div>
+      <section data-panel="history" hidden><div class="section-intro"><h3>每份幸运，都有记录</h3><p>正式结果在点击“停止并揭晓”时生成并保存。滚动中的名字只是展示。</p></div><div class="import-toolbar"><button id="exportCSV" class="dark-button">导出中奖名单 CSV</button><button id="exportNonWinners" class="light-button" title="导出所有轮次中尚未中奖的人员，包含姓名、部门和工号">下载未中奖名单</button><button id="historyBackup" class="light-button">导出活动数据备份</button></div><div id="historyTable" class="table-wrap"></div>
         <div id="hostViewPanel" class="host-view-panel" hidden>
           <h3>主持人手机查阅</h3>
           <p class="muted">主持人手机连接会场局域网后扫码，按批次查看已经揭晓的名单。</p>
@@ -147,7 +147,32 @@
           <div id="gameRows"></div>
       </section>
       <section data-panel="backup" hidden>
-        <h3>数据备份</h3><p class="muted">换电脑或清理浏览器前，请先下载完整备份。备份包含活动信息、名单、奖项、展示设置、开奖节奏、礼花设置、快捷键和中奖记录；恢复备份会替换本机当前活动。</p><div class="import-toolbar"><button id="exportBackup" class="light-button">下载完整备份 JSON</button><label class="file-button subdued">恢复备份<input id="backupFile" type="file" accept=".json" hidden></label></div>
+        <div id="dualBackupCard" class="backup-card backup-dual" hidden>
+          <div>
+            <h3>一键导出两份备份</h3>
+            <p class="muted">换电脑或重装前，可一次导出「活动数据备份」和「本机站点与游戏配置」两个独立文件，恢复时再按需逐个选择恢复。</p>
+          </div>
+          <button id="exportBothBackups" type="button" class="dark-button">同时导出两份备份</button>
+        </div>
+        <div class="backup-card">
+          <h3>活动数据备份</h3>
+          <p class="muted backup-filename">导出文件命名：<code>年会抽奖_活动数据备份_时间戳.json</code></p>
+          <ul class="backup-list">
+            <li><strong>包含内容</strong>：活动信息与品牌标识、参与名单（含头像与特殊情况）、奖项轮次、展示布局与部门后缀开关、开奖节奏、礼花设置、快捷键、中奖记录。</li>
+            <li><strong>不包含</strong>：本机站点配置与游戏配置。恢复后会替换本机当前活动数据，不影响站点与游戏配置。</li>
+          </ul>
+          <div class="import-toolbar"><button id="exportBackup" type="button" class="light-button">导出活动数据备份 JSON</button><label class="file-button subdued">恢复活动数据备份<input id="backupFile" type="file" accept=".json" hidden></label></div>
+        </div>
+        <div id="siteBackupSection" class="backup-card" hidden>
+          <h3>本机站点与游戏配置备份</h3>
+          <p class="muted backup-filename">导出文件命名：<code>年会抽奖_本机站点与游戏配置_时间戳.json</code></p>
+          <ul class="backup-list">
+            <li><strong>包含内容</strong>：本地域名（<code>host</code>）、存档键（<code>web.key</code>）、默认品牌/标题/轮次、特殊情况部门标识（<code>tag</code>/<code>suffix</code>），以及游戏域名、活动 ID、游戏地址模板和游戏列表（对应 <code>Data/site.json</code>）。</li>
+            <li><strong>不包含</strong>：当前活动名单、头像和中奖记录。恢复后游戏配置立即生效；如本地域名、存档键或站点默认配置有变更，请重启程序使其完全生效。</li>
+            <li class="backup-warn"><strong>注意保密</strong>：含活动 ID 等本机私有配置，请妥善保管，不要对外分享。</li>
+          </ul>
+          <div class="import-toolbar"><button id="exportSiteBackup" type="button" class="light-button">导出站点与游戏配置 JSON</button><label class="file-button subdued">恢复站点与游戏配置<input id="siteBackupFile" type="file" accept=".json" hidden></label></div>
+        </div>
         <hr><h3>重新开始</h3><p class="muted">清空中奖记录会让所有人重新具备中奖资格，名单和奖项会保留。演示转正式时，清空后再导入正式名单。</p><button id="resetResults" class="danger-button">清空本场中奖记录</button>
       </section>
     </div>

@@ -15,7 +15,7 @@
    const key=globalThis.LotterySite?.legacyTagFlag;
    config.showTag=key ? config[key]===true : false;
   }
-  if(typeof config.showTag!=='boolean')throw new Error('外派标识设置不正确。');
+  if(typeof config.showTag!=='boolean')throw new Error('部门标识设置不正确。');
   for(const key of ['card']){const [width,height]=sizes[key];
    const items=config[key]?.items;if(!Array.isArray(items)||items.length>16)throw new Error('每种展示最多添加16个元素。');
    // Layouts saved before the full-card editor used a 360×220 canvas. Migrate
@@ -36,9 +36,18 @@
    }
   }return {showTag:config.showTag,card:config.card};
  }
+ function departmentSuffix(specialSituation){
+  const situation=String(specialSituation??'').trim();
+  if(!situation)return '';
+  if(situation===(globalThis.LotterySite?.tag||'外派组'))return globalThis.LotterySite?.suffix||'外派';
+  if(situation==='出差'||situation==='请假')return situation;
+  return '';
+ }
  function department(person,config){
   const value=String(person?.department??'');
-  return config?.showTag&&value&&String(person?.specialSituation??'').trim()===(globalThis.LotterySite?.tag||'外派组')?value+'-'+(globalThis.LotterySite?.suffix||'外派'):value;
+  if(!config?.showTag||!value)return value;
+  const suffix=departmentSuffix(person?.specialSituation);
+  return suffix?value+'-'+suffix:value;
  }
  function render(person,mode,config,editing=false,selected='',customSize=null){
   const [width,height]=customSize||sizes[mode];const items=(config||defaults()).card.items;
