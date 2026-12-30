@@ -11,11 +11,14 @@ h1{font-size:32px;line-height:1.2}
 main.wrap{padding-top:20px;padding-bottom:24px}
 label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
 select{width:100%;min-height:48px;padding:8px 12px;border:1px solid #bcaaa0;border-radius:8px;background:#fff;color:inherit;font:inherit}
-select:focus-visible{outline:2px solid #741e29;outline-offset:2px}
+button:focus-visible,select:focus-visible{outline:2px solid #741e29;outline-offset:2px}
 .batch-heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:20px}
 h2{font-size:22px;overflow-wrap:anywhere}
 #winnerCount{flex:none;font-size:14px;color:#741e29;font-weight:700}
 .prize{margin:4px 0 0;color:#6d5141;overflow-wrap:anywhere}
+#exportAll{width:100%;margin-top:14px;min-height:46px;border-radius:8px;border:1px solid #741e29;background:#741e29;color:white;font:inherit;font-weight:600}
+#exportAll:disabled{opacity:.5}
+#exportHint{margin:8px 0 0;font-size:13px;color:#6d5141}
 .winners{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px}
 .winners li{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:11px 14px;background:white;border:1px solid #eadfd5;border-radius:8px}
 .order{font-size:14px;color:#741e29;font-variant-numeric:tabular-nums}
