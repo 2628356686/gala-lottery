@@ -142,3 +142,21 @@ body:not(.wheel-mode) .draw-room{padding-top:6px}body:not(.wheel-mode) .event-li
 .backup-list strong{color:var(--ink)}
 .backup-warn{color:#9a3428}
 .backup-warn strong{color:#9a3428}
+
+/* Share the top bar's empty center with the event heading on the big screen. */
+@media(min-width:1000px) and (min-height:600px){
+  body.presentation .topbar{height:68px;margin-bottom:-48px;z-index:2;pointer-events:none}
+  body.presentation .top-actions{pointer-events:auto}
+  body.presentation .brand{max-width:calc(50% - 21vw);overflow-wrap:anywhere}
+  body.presentation .draw-room{padding:12px 0 10px}
+  body.presentation .event-line,body.presentation .theme{max-width:40vw;overflow-wrap:anywhere}
+  body.presentation .event-line{letter-spacing:3px;gap:18px}
+  body.presentation .theme{letter-spacing:.3em;margin-top:5px}
+  body.presentation .demo-banner{padding:4px 14px;margin-top:7px}
+  body.presentation .award-heading{margin:6px 0}
+  body.presentation .award-heading h1{font-size:clamp(30px,2.6vw,46px);line-height:normal;margin:2px 0}
+}
+@media(min-width:1000px) and (min-height:600px) and (max-height:800px){
+  body.presentation .award-heading h1{font-size:30px}
+  body.presentation .demo-banner{font-size:9px}
+}
