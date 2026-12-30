@@ -10,7 +10,44 @@ try {
 } catch (_) { /* The QR link still works when storage is unavailable. */ }
 let snapshot, lastPayload = '', manualBatch = '';
 
+const exportAll = $('exportAll');
+const exportHint = $('exportHint').textContent;
+
+function csvCell(value) {
+  let text = String(value ?? '');
+  if (/^\s*[=+@-]|^[\t\r\n]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+
+exportAll.addEventListener('click', () => {
+  if (exportAll.disabled || !snapshot?.rounds.length) return;
+  const rows = [['奖项', '奖品', '姓名', '部门', '特殊情况']];
+  for (const round of snapshot.rounds) {
+    for (const winner of round.winners) {
+      rows.push([round.name, round.prize, winner.name, winner.department, winner.specialSituation]);
+    }
+  }
+  const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+  const now = new Date();
+  const stamp = [now.getFullYear(), now.getMonth()+1, now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds()]
+    .map(n => String(n).padStart(2, '0')).join('');
+  const link = document.createElement('a');
+  try {
+    link.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+    link.download = '中奖名单_全部批次_' + stamp + '.csv';
+    document.body.append(link);
+    link.click();
+    $('exportHint').textContent = '已请求下载 ' + (rows.length-1) + ' 人的名单。如未下载，请用系统浏览器打开此页。';
+  } catch {
+    $('exportHint').textContent = '无法下载，请用系统浏览器打开此页后重试。';
+  } finally {
+    link.remove();
+    if (link.href) setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  }
+});
+
 function render() {
+  $('exportHint').textContent = exportHint;
   if (!snapshot) return;
   $('eventTitle').textContent = snapshot.title;
   const rounds = snapshot.rounds.slice().reverse();
@@ -63,6 +100,8 @@ async function refresh() {
     const response = await fetch('/api/winners', { headers: { Authorization: `Bearer ${token}` }, signal: request.signal });
     if (response.status === 403) {
       snapshot = undefined;
+      exportAll.disabled = true;
+      $('winners').replaceChildren();
       $('eventTitle').textContent = '';
       $('batchContent').hidden = true;
       $('empty').hidden = true;
@@ -78,8 +117,10 @@ async function refresh() {
       lastPayload = payload;
       render();
     }
+    exportAll.disabled = !snapshot.rounds.length;
     if (connection.textContent !== '已连接 · 自动更新') connection.textContent = '已连接 · 自动更新';
   } catch (_) {
+    exportAll.disabled = true;
     const message = snapshot ? '连接中断，显示上次同步的名单。正在重连…' : '暂未连上，请确认手机与电脑连接同一局域网。';
     if (connection.textContent !== message) connection.textContent = message;
   } finally { clearTimeout(timeout); }
