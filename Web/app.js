@@ -108,8 +108,9 @@
     document.title=b.caption;
     if(window.__LOTTERY_DESKTOP__) window.chrome.webview.postMessage({type:'caption',value:b.caption});
     const tag=window.LotterySite?.tag || '外派组';
+    const suffix=window.LotterySite?.suffix || '外派';
     $('tagOption').value=tag;
-    $('tagLabel').textContent=tag+'显示“部门-'+(window.LotterySite?.suffix || '外派')+'”';
+    $('tagLabel').textContent=tag+'、出差、请假显示“部门-'+suffix+'/出差/请假”';
     if (!state.rounds.some(r => r.id === selected)) selected = state.rounds.find(r => !C.progress(state,r.id).complete)?.id || state.rounds[0].id;
     const r = currentRound(), rec = currentRecord(), pool = C.eligible(state), progress = C.progress(state,selected), wheel = r.mode === 'wheel';
     const deckVisible = !wheel && state.timing.cardStyle === 'deal' && busy();
@@ -725,14 +726,19 @@
     const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 3000);
   }
   const timestamp = () => new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
-  function exportBackup() { download(JSON.stringify(state,null,2), '年会抽奖完整备份_' + timestamp() + '.json', 'application/json;charset=utf-8'); }
+  function activityBackupFilename(ts = timestamp()) { return '年会抽奖_活动数据备份_' + ts + '.json'; }
+  function siteBackupFilename(ts = timestamp()) { return '年会抽奖_本机站点与游戏配置_' + ts + '.json'; }
+  function exportBackup(ts = timestamp()) { download(JSON.stringify(state,null,2), activityBackupFilename(ts), 'application/json;charset=utf-8'); }
   async function importBackup(file) {
     if (!file) return;
     try {
+      if (busy()) throw new Error('正在抽奖或揭晓结果，请稍后再恢复备份。');
       if (file.size > 15 * 1024 * 1024) throw new Error('备份文件过大。');
-      const next = C.validate(JSON.parse(await file.text()));
-      if (!await ask({title:'恢复完整备份？',message:'备份将替换本机当前的参与名单、奖项和中奖记录。建议先下载当前活动备份，再继续恢复。',confirmText:'确认恢复'})) return;
-      if (commit(next,true)) { selected = state.rounds.find(r => !C.progress(state,r.id).complete)?.id || state.rounds[0].id; shortcutDraft = null; previewRows = []; $('importPreview').hidden = true; render(); notify('完整备份已恢复。'); }
+      const parsed = JSON.parse(await file.text());
+      if (C.looksLikeSiteConfig(parsed)) throw new Error('这不是活动数据备份文件（检测到本机站点与游戏配置），请改用“恢复站点与游戏配置”。');
+      const next = C.validate(parsed);
+      if (!await ask({title:'恢复活动数据备份？',message:'将替换本机当前的活动信息、参与名单、奖项、展示与快捷键设置和中奖记录（不影响本机站点与游戏配置）。建议先导出当前备份，再继续恢复。',confirmText:'确认恢复'})) return;
+      if (commit(next,true)) { selected = state.rounds.find(r => !C.progress(state,r.id).complete)?.id || state.rounds[0].id; shortcutDraft = null; previewRows = []; $('importPreview').hidden = true; render(); notify('活动数据备份已恢复。'); }
     } catch (e) { notify(e.message || '备份读取失败，当前数据未改变。'); }
     $('backupFile').value = '';
   }
@@ -986,7 +992,7 @@
     if (!C.eligible(state).length) { notify('所有参与人员均已中奖，暂无未中奖名单。'); return; }
     download(C.nonWinnersCSV(state), (state.demo?'演示_':'') + '年会未中奖名单_' + timestamp() + '.csv','text/csv;charset=utf-8');
   });
-  ['historyBackup','exportBackup'].forEach(id => $(id).addEventListener('click',exportBackup));
+  ['historyBackup','exportBackup'].forEach(id => $(id).addEventListener('click',() => exportBackup()));
   $('backupFile').addEventListener('change',e => importBackup(e.target.files[0]));
   $('resetResults').addEventListener('click',async () => {
     if (!await ask({title:'清空本场中奖记录？',message:'所有轮次的中奖记录将被清空，全员重新具备抽奖资格。参与名单和奖项会保留。请先下载完整备份。',phrase:'清空',confirmText:'确认清空',danger:true})) return;
@@ -1103,6 +1109,39 @@
       $('gameTemplate').value='https://{host}/screen/{gameId}/index?hdid={activityId}';
     };
     $('startupBar').hidden=true;
+    $('dualBackupCard').hidden=false;
+    $('siteBackupSection').hidden=false;
+    $('exportSiteBackup').onclick=()=>host.postMessage({type:'site-config-export',timestamp:timestamp(),dual:false});
+    $('exportBothBackups').onclick=()=>{
+      const ts=timestamp();
+      exportBackup(ts);
+      host.postMessage({type:'site-config-export',timestamp:ts,dual:true});
+    };
+    $('siteBackupFile').addEventListener('change',async e=>{
+      const file=e.target.files[0];
+      if(!file)return;
+      try {
+        if(busy())throw new Error('正在抽奖或揭晓结果，请稍后再恢复配置。');
+        if(file.size>1024*1024)throw new Error('本机站点与游戏配置文件超过 1 MB 限制，未恢复。');
+        const raw=await file.text();
+        let parsed;
+        try { parsed=JSON.parse(raw); }
+        catch(_) { throw new Error('配置文件不是有效的 JSON 格式，未恢复。'); }
+        if(parsed && typeof parsed==='object' && !Array.isArray(parsed) && Array.isArray(parsed.roster) && Array.isArray(parsed.records) &&
+          !['host','web','gameHost','activityId','gameTemplate','games'].some(k => Object.hasOwn(parsed, k)))
+          throw new Error('这不是本机站点与游戏配置文件（检测到活动数据备份），请改用“恢复活动数据备份”。');
+        if(!await ask({
+          title:'恢复本机站点与游戏配置？',
+          message:'将用此文件替换本机 Data/site.json（包含本地域名、存档键、部门标识及游戏配置），不会改动当前活动名单和中奖记录。\n\n恢复后游戏配置立即生效；如果本地域名、存档键或站点默认配置有变更，请重启程序使其完全生效。',
+          confirmText:'确认恢复'
+        }))return;
+        host.postMessage({type:'site-config-restore',raw});
+      } catch(err) {
+        notify(err.message || '配置读取失败，当前配置未改变。');
+      } finally {
+        $('siteBackupFile').value='';
+      }
+    });
     const hostViewNetwork = $('hostViewNetwork'), hostViewToggle = $('hostViewToggle');
     $('hostViewPanel').hidden = false;
     hostViewToggle.addEventListener('click', () => {
@@ -1171,7 +1210,17 @@
         $('gameActivity').value=m.config.activityId;
         $('gameTemplate').value=m.config.gameTemplate;
       }
-      if(m.type==='game-result'||m.type==='ppt-copy-result')notify(m.message);
+      if(m.type==='game-result'||m.type==='ppt-copy-result'||m.type==='site-config-restore-result')notify(m.message);
+      if(m.type==='site-config-export-result'){
+        if(!m.ok){notify(m.message || '导出本机站点与游戏配置失败。');return;}
+        const ts=m.timestamp || timestamp();
+        const trigger=()=>{
+          download(m.json, siteBackupFilename(ts), 'application/json;charset=utf-8');
+          notify(m.dual ? '已导出两份备份：活动数据备份、本机站点与游戏配置（请妥善保管私有配置）。' : '已导出本机站点与游戏配置（含私有信息请勿外传）。');
+        };
+        if(m.dual)setTimeout(trigger, 180);
+        else trigger();
+      }
       if (m.type === 'next-ppt-slide-result') {
         nextSlide.disabled = false;
         back.disabled = false;

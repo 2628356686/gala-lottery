@@ -236,11 +236,17 @@ public class MainWindow : Window
             web.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
             web.CoreWebView2.Settings.IsStatusBarEnabled = false;
             web.CoreWebView2.SetVirtualHostNameToFolderMapping(site.host, Path.Combine(AppContext.BaseDirectory, "Web"), CoreWebView2HostResourceAccessKind.DenyCors);
+            await web.CoreWebView2.Profile.SetPermissionStateAsync(
+                CoreWebView2PermissionKind.MultipleAutomaticDownloads, Origin, CoreWebView2PermissionState.Allow);
             await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("if(window===top && location.origin===" + JsonSerializer.Serialize(Origin) + "){window.LotterySite=" + JsonSerializer.Serialize(site.web) + ";window.__LOTTERY_DESKTOP__=true;window.__LOTTERY_PPT_CONTROLLED__=" + (pendingRound != null ? "true" : "false") + ";}");
             if (stop.IsCancellationRequested) return;
             web.CoreWebView2.NavigationStarting += (_, e) => { if (!e.Uri.StartsWith(Origin + "/", StringComparison.OrdinalIgnoreCase)) e.Cancel = true; };
             web.CoreWebView2.NewWindowRequested += (_, e) => e.Handled = true;
-            web.CoreWebView2.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
+            web.CoreWebView2.PermissionRequested += (_, e) =>
+                e.State = e.PermissionKind == CoreWebView2PermissionKind.MultipleAutomaticDownloads &&
+                          e.Uri.StartsWith(Origin + "/", StringComparison.OrdinalIgnoreCase)
+                    ? CoreWebView2PermissionState.Allow
+                    : CoreWebView2PermissionState.Deny;
             web.CoreWebView2.WebMessageReceived += ReceiveMessage;
             web.NavigationCompleted += (_, _) => { if (gamePage == null) { web.Focus(); Keyboard.Focus(web); } };
             web.Source = new Uri(Origin + "/index.html");
@@ -293,6 +299,49 @@ public class MainWindow : Window
         {
             CloseGame();
             SelectRound(route == "manual" ? null : route);
+        }
+    }
+
+    void ExportSiteConfig(JsonElement message)
+    {
+        string? timestamp = message.TryGetProperty("timestamp", out var ts) && ts.ValueKind == JsonValueKind.String ? ts.GetString() : null;
+        bool dual = message.TryGetProperty("dual", out var d) && d.ValueKind == JsonValueKind.True;
+        try
+        {
+            var json = SiteBackup.ExportJson(SitePath, games);
+            Send(new { type = "site-config-export-result", ok = true, json, timestamp, dual });
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            Send(new { type = "site-config-export-result", ok = false, message = ex.Message, dual });
+        }
+    }
+
+    void RestoreSiteConfig(JsonElement message)
+    {
+        if (lotteryBusy || gamePage != null)
+        {
+            Send(new { type = "site-config-restore-result", ok = false, message = "请在抽奖和游戏结束后再恢复本机站点与游戏配置。" });
+            return;
+        }
+        try
+        {
+            var raw = message.GetProperty("raw").GetString() ?? "";
+            var outcome = SiteBackup.Restore(SitePath, raw, site.host, site.web);
+            games = outcome.Games;
+            Send(new { type = "game-config", config = games with { games = games.Entries } });
+            var notice = outcome.RestartRequired
+                ? "本机站点与游戏配置已恢复，游戏配置已立即生效；本地域名、存档键或站点默认配置有变更，请重启程序使其完全生效。"
+                : "本机站点与游戏配置已恢复，游戏配置已立即生效。";
+            Send(new { type = "site-config-restore-result", ok = true, restartRequired = outcome.RestartRequired, message = notice });
+        }
+        catch (InvalidDataException ex)
+        {
+            Send(new { type = "site-config-restore-result", ok = false, message = ex.Message });
+        }
+        catch (Exception)
+        {
+            Send(new { type = "site-config-restore-result", ok = false, message = "恢复失败，请检查配置文件格式和程序目录写入权限。" });
         }
     }
 
@@ -400,6 +449,8 @@ public class MainWindow : Window
                     Send(new { type = "ppt-copy-result", message = "未能确认复制，请关闭占用剪贴板的应用后重试。" });
             }
             else if (type is "game-save" or "game-test") ConfigureGame(doc.RootElement, type == "game-test");
+            else if (type == "site-config-export") ExportSiteConfig(doc.RootElement);
+            else if (type == "site-config-restore") RestoreSiteConfig(doc.RootElement);
             else if (type == "toggle-fullscreen") SetFullscreen(!full);
             else if (type == "shortcut-settings" && doc.RootElement.TryGetProperty("fullscreen", out var shortcuts) && shortcuts.ValueKind == JsonValueKind.Array)
                 gameFullscreenShortcuts = shortcuts.EnumerateArray().Where(key => key.ValueKind == JsonValueKind.String).Take(2)

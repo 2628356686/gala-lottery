@@ -216,9 +216,14 @@
     });
     return { title: state.title, currentRoundId, rounds };
   }
+  function looksLikeSiteConfig(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+    if (Array.isArray(data.roster) || Array.isArray(data.records)) return false;
+    return ['host', 'web', 'gameHost', 'activityId', 'gameTemplate', 'games'].some(k => Object.hasOwn(data, k));
+  }
   function nonWinnersCSV(state) {
     const rows = [['序号','姓名','部门','工号'], ...eligible(state).map((p, i) => [i + 1, p.name, p.department, p.code])];
     return '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
   }
-  return { initial, roundForRoute, parseDelimited, normalizeRows, validAvatar, eligible, removePerson, setSpecialSituation, randomInt, progress, draw, validate, resultsCSV, nonWinnersCSV, hostViewResults };
+  return { initial, roundForRoute, parseDelimited, normalizeRows, validAvatar, eligible, removePerson, setSpecialSituation, randomInt, progress, draw, validate, looksLikeSiteConfig, resultsCSV, nonWinnersCSV, hostViewResults };
 });
