@@ -322,6 +322,7 @@
       stage.className='stage wheel-stage'; stage.dataset.wheelRound=selected;
       stage.innerHTML='<div class="wheel-arena"><div class="wheel-rig"><canvas id="wheelCanvas" width="1200" height="1200" role="img" aria-label="待抽奖名单转盘"></canvas><div class="wheel-pointer"></div><div class="wheel-hub"><small>' + escape(state.brand.year) + '</small><strong>幸运转盘</strong><span>GOOD LUCK</span></div></div><div class="wheel-spotlight" id="wheelSpotlight" hidden><span class="spotlight-kicker">幸运定格 · 恭喜中奖</span><strong id="spotlightName"></strong><span id="spotlightDetails"></span><small>即将加入本轮中奖名单</small></div></div><aside class="wheel-winners"><div class="wheel-list-top"><div><small>LUCKY WINNERS</small><h2>本轮中奖名单</h2></div><strong id="wheelProgress"></strong></div><ol id="wheelWinnerList" aria-label="本轮中奖名单"></ol><div class="wheel-empty-list" id="wheelEmptyList">每次启动抽取一人<br>幸运将在这里逐一汇集</div></aside>';
       wheelObserver=new ResizeObserver(resizeWheel);wheelObserver.observe(stage.querySelector('.wheel-arena'));
+      wheelObserver.observe($('wheelWinnerList'));
     }
     if(!busy()) wheelPool=C.eligible(state);
     const visible=(rec?.winners || []).filter(p=>p.id!==pendingWinner?.id);
@@ -345,6 +346,16 @@
     const arena=$('stage').querySelector('.wheel-arena'),rig=$('stage').querySelector('.wheel-rig');
     if(!arena||!rig)return;
     const size=Math.max(100,Math.min(arena.clientWidth-28,arena.clientHeight-22));
+    const list=$('wheelWinnerList');
+    if(list.clientHeight && list.closest('.few-winners') && window.innerWidth>760){
+      // Wrapped departments may need more space even after sizing the rows in CSS.
+      list.style.removeProperty('--winner-fit');
+      let scale=1;
+      for(let i=0;i<3 && list.scrollHeight>list.clientHeight;i++){
+        scale*=.98*list.clientHeight/list.scrollHeight;
+        list.style.setProperty('--winner-fit',scale);
+      }
+    }
     rig.style.width=size+'px';rig.style.height=size+'px';
   }
   function drawWheelCanvas() {
@@ -393,7 +404,10 @@
       wheelPhase='spotlight';render();revealSound();fireConfetti();
       wheelHoldTimer=setTimeout(()=>{
         if(!revealing)return;wheelPhase='flying';render();
-        wheelFlyTimer=setTimeout(()=>{latestWheelWinner=winner.id;pendingWinner=null;wheelPhase='';revealing=false;wheelRotation=0;releaseLock();render();$('wheelWinnerList')?.lastElementChild?.scrollIntoView({block:'nearest',behavior:'smooth'});},480);
+        wheelFlyTimer=setTimeout(()=>{latestWheelWinner=winner.id;pendingWinner=null;wheelPhase='';revealing=false;wheelRotation=0;releaseLock();render();
+          const list=$('wheelWinnerList');
+          if(list && list.scrollHeight>list.clientHeight)list.scrollTo({top:list.scrollHeight,behavior:'smooth'});
+        },480);
       },state.timing.wheelHold);
     }
     wheelRaf=requestAnimationFrame(frame);
